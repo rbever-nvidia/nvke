@@ -80,3 +80,7 @@
 #                #       builds. With SITE_CLI_BUILD=0 it fetches a published
 #                #       one to <SITE_INPUTS>/nvkectl/nvkectl-linux-<arch>, so
 #                #       point this there.
+
+# spire:
+#   serverAddress: "172.18.0.1"
+#   serverPort: "30440"

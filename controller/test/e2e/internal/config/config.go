@@ -58,6 +58,8 @@ type Config struct {
 		User string `json:"user"`
 	} `json:"node"`
 
+	Spire Spire `json:"spire"`
+
 	// Site configures the lane that builds its own site controller. It holds
 	// identifiers and paths only: the Forge API key and the registry token
 	// are read from the environment and never written to a file.
@@ -85,6 +87,12 @@ type Nvkectl struct {
 	// Binary is a linux nvkectl for the node's architecture, on this machine.
 	// Empty is what `gmake -C cli build-cross` writes for that architecture.
 	Binary string `json:"binary"`
+}
+
+// Spire configures the management SPIRE endpoint that test-created nodes reach.
+type Spire struct {
+	ServerAddress string `json:"serverAddress"`
+	ServerPort    string `json:"serverPort"`
 }
 
 // Site is where a site controller's artifacts come from. Only that: the run's
@@ -194,6 +202,9 @@ func Load(path string) (Config, error) {
 
 func (c *Config) applyDefaults() {
 	setDefault(&c.Cluster.CAPDNodeImage, "cwe-capd-kindest-node:local")
+
+	setDefault(&c.Spire.ServerAddress, "172.18.0.1")
+	setDefault(&c.Spire.ServerPort, "30440")
 
 	// The same repositories and archive names `gmake site-inputs` defaults
 	// to, so a local run after it needs no site block at all.

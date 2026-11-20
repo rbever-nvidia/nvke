@@ -388,6 +388,8 @@ export TILT_DISABLE_ANALYTICS=1
 # Read by the Tiltfile. The agent then installs the CNI from the charts deb
 # rather than fetching a bundle, as local-entrypoint-e2e already does.
 export INSTALL_CNI_AFTER_INIT="${INSTALL_CNI_AFTER_INIT:-true}"
+export BOOTSTRAP_CONTROLLERS_ENABLED="${BOOTSTRAP_CONTROLLERS_ENABLED:-true}"
+export KUBELET_SERVING_CSR_APPROVAL_ENABLED="${KUBELET_SERVING_CSR_APPROVAL_ENABLED:-true}"
 
 case "$(uname -m)" in
   x86_64) host_arch=amd64 ;;
@@ -414,6 +416,11 @@ make -C "${WORKSPACE_ROOT}/agent" "build-${host_arch}" >"${STATE_DIR}/agent-buil
   { tail -n 50 "${STATE_DIR}/agent-build.log" >&2; fail "building nvke-agent failed"; }
 install -D -m 0755 "${WORKSPACE_ROOT}/agent/bin/linux_${host_arch}/nvke-agent" "${NICO_SIM_FILES_DIR}/${AGENT_URL_PATH#files/}"
 log "staged nvke-agent for the tenant nodes: $(git -C "${WORKSPACE_ROOT}" describe --tags --always --match 'v*' 2>/dev/null || echo unknown)"
+
+install -D -m 0755 \
+  "${CONTROLLER_ROOT}/internal/runbook/scripts/configure-openvswitch.sh" \
+  "${NICO_SIM_FILES_DIR}/runbooks/configure-openvswitch.sh"
+log "staged configure-openvswitch runbook for bootstrap-identity workers"
 
 # ── The node image the tenant VMs boot ──────────────────────────────────────
 # Set NKE_E2E_OS_IMAGE_TAG to pin one image. Unset, the newest published one

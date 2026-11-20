@@ -707,6 +707,13 @@ func (f *TenantClientFactory) ShowSPIREAgent(ctx context.Context, spiffeID strin
 	})
 }
 
+// ShowSPIREBundle returns the management SPIRE server trust bundle in PEM form.
+func (f *TenantClientFactory) ShowSPIREBundle(ctx context.Context) (string, error) {
+	return f.execSPIREServer(ctx, "showing SPIRE bundle", []string{
+		"bin/spire-server", "bundle", "show", "-format", "pem",
+	})
+}
+
 // execSPIREServer runs command in the ready SPIRE server pod and returns its
 // stdout. what names the operation in an error, which carries the server's
 // stderr when it wrote any.

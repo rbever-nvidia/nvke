@@ -9,11 +9,17 @@ import (
 	"fmt"
 	"strings"
 
+	nicov1 "github.com/dsx-ai-factory/cluster-api-provider-nico/api/v1alpha1"
+	spirev1alpha1 "github.com/spiffe/spire-controller-manager/api/v1alpha1"
 	appsv1 "k8s.io/api/apps/v1"
+	certificatesv1 "k8s.io/api/certificates/v1"
 	corev1 "k8s.io/api/core/v1"
+	rbacv1 "k8s.io/api/rbac/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
+	kubeadmv1 "sigs.k8s.io/cluster-api/api/bootstrap/kubeadm/v1beta2"
+	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -52,11 +58,19 @@ func RESTConfigWithInClusterFallback(kubeconfig, context string) (*rest.Config, 
 // RuntimeClient builds a controller-runtime client for the management cluster.
 func RuntimeClient(restConfig *rest.Config) (client.Client, error) {
 	scheme := runtime.NewScheme()
-	if err := corev1.AddToScheme(scheme); err != nil {
-		return nil, fmt.Errorf("registering core/v1 scheme: %w", err)
-	}
-	if err := appsv1.AddToScheme(scheme); err != nil {
-		return nil, fmt.Errorf("registering apps/v1 scheme: %w", err)
+	for name, addToScheme := range map[string]func(*runtime.Scheme) error{
+		"apps/v1":                                  appsv1.AddToScheme,
+		"bootstrap.cluster.x-k8s.io/v1beta2":       kubeadmv1.AddToScheme,
+		"certificates.k8s.io/v1":                   certificatesv1.AddToScheme,
+		"cluster.x-k8s.io/v1beta2":                 clusterv1.AddToScheme,
+		"core/v1":                                  corev1.AddToScheme,
+		"infrastructure.cluster.x-k8s.io/v1alpha1": nicov1.AddToScheme,
+		"rbac.authorization.k8s.io/v1":             rbacv1.AddToScheme,
+		"spire.spiffe.io/v1alpha1":                 spirev1alpha1.AddToScheme,
+	} {
+		if err := addToScheme(scheme); err != nil {
+			return nil, fmt.Errorf("registering %s management scheme: %w", name, err)
+		}
 	}
 	c, err := client.New(restConfig, client.Options{Scheme: scheme})
 	if err != nil {

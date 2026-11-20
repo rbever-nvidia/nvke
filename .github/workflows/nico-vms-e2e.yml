@@ -109,7 +109,8 @@ jobs:
             runner: arc-amd64-kvm
             # !gpu and not !tpm-attestation: the guests carry an emulated TPM
             # (swtpm) and no GPU.
-            label_filter: 'nico-vms && (happy-path || multi-pod-cidrs) && !gpu'
+            pr_label_filter: 'nico-vms && (happy-path || multi-pod-cidrs) && !gpu'
+            label_filter: 'nico-vms && (happy-path || multi-pod-cidrs || worker-lifecycle) && !gpu'
           - arch: arm64
             # Back on the ARC fleet, same root cause and fix as
             # kubeadm-bringup-e2e; see setup-ci-host.sh.
@@ -118,6 +119,7 @@ jobs:
             # by side) and the ovn smoke, which asserts the typed Open vSwitch
             # node-agent RPC and NetworkPolicy enforcement, because it is the
             # faster leg -- see the timing note below.
+            pr_label_filter: 'nico-vms && (happy-path || parallel-lifecycle || ovn || multi-pod-cidrs) && !gpu'
             label_filter: 'nico-vms && (happy-path || parallel-lifecycle || ovn || multi-pod-cidrs) && !gpu'
     # Happy path in #804: arm64 41m, amd64 1h31m. Generous for the wider label
     # filters a dispatch can ask for.
@@ -145,12 +147,13 @@ jobs:
       # The host image builds pull their Docker Hub bases through this mirror,
       # as the backend lanes do. See dockerhub_build_args in backend-e2e-lib.sh.
       NKE_E2E_DOCKERHUB_MIRROR: mirror.gcr.io
-      # Per leg, from the matrix above: both run happy-path and multi-pod-cidrs,
-      # arm64 additionally runs parallel-lifecycle and ovn. A dispatch
-      # label-filter still overrides both. Its default has to stay empty:
+      # Per leg, from the matrix above: pull-request mirrors keep the bounded
+      # filters, while main, schedule and default dispatch runs include the
+      # broader per-architecture filters. A dispatch label-filter still
+      # overrides both. Its default has to stay empty:
       # Actions substitutes a non-empty default whenever the input is omitted,
       # so a dispatch would silently narrow the run and never reach the matrix.
-      NKE_E2E_LABEL_FILTER: ${{ github.event.inputs.label-filter || matrix.label_filter }}
+      NKE_E2E_LABEL_FILTER: ${{ github.event.inputs.label-filter || (github.event_name == 'push' && startsWith(github.ref_name, 'pull-request/') && matrix.pr_label_filter || matrix.label_filter) }}
       # Empty on a schedule or a push, which is what makes the lane resolve the
       # newest published image for each architecture. Only a dispatch pins one.
       NKE_E2E_OS_IMAGE_TAG: ${{ github.event.inputs.os-image-tag }}

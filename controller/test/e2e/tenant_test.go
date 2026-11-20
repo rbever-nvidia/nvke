@@ -1347,9 +1347,9 @@ func validateTenantAccessSecretGCPostDelete(test *tenantTest) {
 }
 
 // deleteClusterAndWait deletes the tenant cluster and blocks until the controller reports
-// it gone (404). Shared by the delete spec and the AfterAll cleanup. accepted
-// is set once the controller takes the delete, so a failure in the wait leaves it true and
-// a failure in the request leaves it as it was.
+// it gone (404). Shared by the delete spec and the AfterAll cleanup. When accepted
+// is not nil, it is set once the controller takes the delete, so a failure in the wait
+// leaves it true and a failure in the request leaves it as it was.
 //
 // With mgmt.Instances set it returns once Forge reports the tenant's machines
 // Terminating instead, and reports false: the cluster is still being deleted,
@@ -1365,7 +1365,9 @@ func (t *tenantTest) deleteClusterAndWait(ctx context.Context, accepted *bool) b
 	}
 	By("Deleting the tenant cluster")
 	Expect(t.lifecycle.DeleteCluster(ctx, t.cluster.ID)).To(Succeed())
-	*accepted = true
+	if accepted != nil {
+		*accepted = true
+	}
 	if len(instances) > 0 {
 		By("Waiting for Forge to report the tenant's instances Terminating")
 		waitCtx, cancel := context.WithTimeout(ctx, tenantTerminating)
