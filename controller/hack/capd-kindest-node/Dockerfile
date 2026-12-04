@@ -17,8 +17,11 @@
 
 ARG KINDEST_NODE_TAG=v1.36.4
 ARG CAPD_BASE_PLATFORM=linux/arm64
+ARG SPIFFE_EXEC_AUTH_IMAGE=ghcr.io/spiffe/k8s-spiffe-workload-jwt-exec-auth:1.0.1@sha256:ac41337c043e986596dcabc961d569daf9f16a261fe307e665e0562238c30fb3
 # build-image.sh points this at the Docker Hub mirror when one is configured.
 ARG KINDEST_NODE_IMAGE=docker.io/kindest/node
+
+FROM --platform=${CAPD_BASE_PLATFORM} ${SPIFFE_EXEC_AUTH_IMAGE} AS spiffe-jwt-exec-auth
 FROM --platform=${CAPD_BASE_PLATFORM} ${KINDEST_NODE_IMAGE}:${KINDEST_NODE_TAG}
 
 ARG NODE_AGENT_VERSION=v0.1.29
@@ -173,6 +176,10 @@ RUN set -eux; \
     ./install.sh || true; \
     test -x /usr/local/bin/spire-agent || test -x /opt/spire/bin/spire-agent; \
     cd /tmp && rm -rf /tmp/spire-agent-src /tmp/spire-agent-bundle
+
+# Install the SPIFFE exec-auth plugin
+COPY --from=spiffe-jwt-exec-auth /ko-app/cmd /opt/spiffe/bin/k8s-spiffe-workload-jwt-exec-auth
+RUN chmod 0755 /opt/spiffe/bin/k8s-spiffe-workload-jwt-exec-auth
 
 # DSX IMDS is opt-in for local CAPD images. Install it whenever supplied so a
 # TPM-capable image can also bootstrap new dsxImds nodes. Its checksum comes
