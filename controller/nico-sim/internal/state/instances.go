@@ -225,8 +225,8 @@ func validateInstanceRecordOwnershipTx(ctx context.Context, tx bun.Tx, input Cre
 	if err := tx.NewSelect().Model(&site).Where("id = ?", input.SiteID).Scan(ctx); err != nil {
 		return fmt.Errorf("failed to resolve site %s: %w", input.SiteID, err)
 	}
-	if site.TenantID != input.TenantID || site.Backend != input.Backend {
-		return fmt.Errorf("%w: site %s does not match tenant %s and backend %s", ErrBadRequest, input.SiteID, input.TenantID, input.Backend)
+	if site.TenantID != input.TenantID {
+		return fmt.Errorf("%w: site %s does not match tenant %s", ErrBadRequest, input.SiteID, input.TenantID)
 	}
 
 	var instanceType InstanceTypeRow
@@ -238,6 +238,9 @@ func validateInstanceRecordOwnershipTx(ctx context.Context, tx bun.Tx, input Cre
 	}
 	if instanceType.SiteID != input.SiteID {
 		return fmt.Errorf("%w: instance type %s does not belong to site %s", ErrBadRequest, input.InstanceTypeID, input.SiteID)
+	}
+	if instanceType.EffectiveBackend(site.Backend) != input.Backend {
+		return fmt.Errorf("%w: instance type %s does not match backend %s", ErrBadRequest, input.InstanceTypeID, input.Backend)
 	}
 
 	for i, iface := range input.Interfaces {

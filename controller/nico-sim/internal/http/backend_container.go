@@ -21,8 +21,8 @@ type containerBackend struct {
 	containers ContainerService
 }
 
-func (b containerBackend) Create(ctx context.Context, site state.SiteRow, req nicosdk.InstanceCreateRequest) (state.Instance, error) {
-	input := createInstanceInput(site, req)
+func (b containerBackend) Create(ctx context.Context, site state.SiteRow, backend state.SiteBackend, req nicosdk.InstanceCreateRequest) (state.Instance, error) {
+	input := createInstanceInput(site, backend, req)
 	input.Container = &state.ContainerState{}
 	record, created, err := b.store.CreateInstance(ctx, input)
 	if err != nil {

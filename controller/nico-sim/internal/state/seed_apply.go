@@ -90,6 +90,7 @@ func (s *Store) ApplySeed(ctx context.Context, doc seed.Document) error {
 				ID:        it.ID,
 				Name:      it.Name,
 				SiteID:    it.SiteID,
+				Backend:   SiteBackend(it.Backend),
 				GPUCount:  it.GPUCount,
 				CPUCount:  it.CPUCount,
 				MemoryGiB: it.MemoryGiB,

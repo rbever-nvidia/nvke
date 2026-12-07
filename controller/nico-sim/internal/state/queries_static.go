@@ -353,6 +353,13 @@ func (s *Store) GetContainerSiteConfig(ctx context.Context) (ContainerSiteConfig
 	if err := s.db.NewSelect().Model(&instanceTypes).Where("site_id = ?", site.ID).Order("id ASC").Scan(ctx); err != nil {
 		return ContainerSiteConfig{}, fmt.Errorf("resolve container instance type: %w", err)
 	}
+	containerInstanceTypes := make([]InstanceTypeRow, 0, len(instanceTypes))
+	for _, instanceType := range instanceTypes {
+		if instanceType.EffectiveBackend(site.Backend) == SiteBackendContainer {
+			containerInstanceTypes = append(containerInstanceTypes, instanceType)
+		}
+	}
+	instanceTypes = containerInstanceTypes
 	if len(instanceTypes) != 1 {
 		return ContainerSiteConfig{}, fmt.Errorf("container site %s requires exactly one instance type, found %d", site.ID, len(instanceTypes))
 	}

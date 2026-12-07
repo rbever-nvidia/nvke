@@ -149,6 +149,7 @@ func (s *Store) Bootstrap(ctx context.Context) error {
 	migrations := []string{
 		`ALTER TABLE instance_interfaces ADD COLUMN mac_address TEXT;`,
 		`ALTER TABLE instance_types ADD COLUMN disk_gib INTEGER NOT NULL DEFAULT 0;`,
+		`ALTER TABLE instance_types ADD COLUMN backend TEXT NOT NULL DEFAULT '';`,
 		`ALTER TABLE sites ADD COLUMN backend TEXT NOT NULL DEFAULT 'vm';`,
 	}
 	for _, stmt := range migrations {

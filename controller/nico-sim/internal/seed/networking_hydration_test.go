@@ -128,6 +128,21 @@ func TestNormalizeAndValidateSiteBackend(t *testing.T) {
 	}
 }
 
+func TestNormalizeAndValidateInstanceTypeBackend(t *testing.T) {
+	doc := Document{InstanceTypes: []InstanceType{{ID: "legacy"}, {ID: "vm-type", Backend: " VM "}}}
+	if err := doc.NormalizeAndValidate(); err != nil {
+		t.Fatalf("NormalizeAndValidate failed: %v", err)
+	}
+	if doc.InstanceTypes[0].Backend != "" || doc.InstanceTypes[1].Backend != SiteBackendVM {
+		t.Fatalf("unexpected normalized backends: %q, %q", doc.InstanceTypes[0].Backend, doc.InstanceTypes[1].Backend)
+	}
+
+	doc = Document{InstanceTypes: []InstanceType{{ID: "bad", Backend: "other"}}}
+	if err := doc.NormalizeAndValidate(); err == nil {
+		t.Fatal("expected unsupported backend error")
+	}
+}
+
 func cidrContainsCIDR(t *testing.T, parentCIDR, childCIDR string) bool {
 	t.Helper()
 	_, parent, err := net.ParseCIDR(parentCIDR)

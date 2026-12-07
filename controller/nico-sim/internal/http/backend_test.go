@@ -33,6 +33,8 @@ const (
 	testContainerSubnetID     = "00000000-0000-0000-0000-000000000003"
 	testContainerSSHGroupID   = "00000000-0000-0000-0000-000000000004"
 	testContainerInstanceType = "00000000-0000-0000-0000-000000000005"
+	testMixedVMVPCPrefixID    = "00000000-0000-0000-0000-000000000007"
+	testMixedVMInstanceTypeID = "00000000-0000-0000-0000-000000000006"
 	testVMVPCID               = "a1b2c3d4-0002-4000-8000-000000000001"
 	testVMSubnetID            = "a1b2c3d4-0003-4000-8000-000000000001"
 	testVMVPCPrefixID         = "a1b2c3d4-0004-4000-8000-000000000001"
@@ -113,6 +115,36 @@ func TestContainerRequestsDispatchAcrossAPIAliases(t *testing.T) {
 	}
 	if containers.updates != 1 || !containers.lastUpdate.GetTriggerReboot() {
 		t.Fatalf("container update was not dispatched: calls=%d request=%+v", containers.updates, containers.lastUpdate)
+	}
+}
+
+func TestInstanceTypeBackendOverrideDispatchesVMInContainerSite(t *testing.T) {
+	store := newUnifiedTestStore(t)
+	containers := &fakeContainerService{instances: map[string]nicosdk.Instance{}}
+	handler := newDispatchHandler(t, store, containers)
+
+	response := performJSONRequest(t, handler, nethttp.MethodPost,
+		"/v2/org/"+dispatchTestOrgID+"/forge/instance", mixedVMCreateRequest())
+	if response.Code != nethttp.StatusOK {
+		t.Fatalf("VM create in container site status = %d, body=%s", response.Code, response.Body.String())
+	}
+	if containers.creates != 0 {
+		t.Fatal("container service was called for VM-backed instance type")
+	}
+
+	var instance nicosdk.Instance
+	if err := json.Unmarshal(response.Body.Bytes(), &instance); err != nil {
+		t.Fatalf("decode instance: %v", err)
+	}
+	record, err := store.GetInstance(context.Background(), instance.GetId())
+	if err != nil {
+		t.Fatalf("get instance row: %v", err)
+	}
+	if record.SiteID != testContainerSiteID || record.Backend != state.SiteBackendVM {
+		t.Fatalf("unexpected instance row site/backend: site=%s backend=%s", record.SiteID, record.Backend)
+	}
+	if record.VM == nil || record.Container != nil {
+		t.Fatalf("mixed VM instance has invalid backend state: %+v", record)
 	}
 }
 
@@ -359,6 +391,17 @@ func vmCreateRequest() nicosdk.InstanceCreateRequest {
 	request.SetInterfaces([]nicosdk.InterfaceCreateRequest{*iface})
 	request.SetInstanceTypeId(testVMInstanceTypeID)
 	request.SetSshKeyGroupIds([]string{testVMSSHGroupID})
+	return request
+}
+
+func mixedVMCreateRequest() nicosdk.InstanceCreateRequest {
+	iface := nicosdk.NewInterfaceCreateRequest()
+	iface.SetVpcPrefixId(testMixedVMVPCPrefixID)
+	request := *nicosdk.NewInstanceCreateRequest("mixed-vm-node", dispatchTestTenantID, testContainerVPCID)
+	request.SetInterfaces([]nicosdk.InterfaceCreateRequest{*iface})
+	request.SetInstanceTypeId(testMixedVMInstanceTypeID)
+	request.SetSshKeyGroupIds([]string{testContainerSSHGroupID})
+	request.SetIpxeScript("#!ipxe\nchain http://127.0.0.1/boot.efi image_url=http://127.0.0.1/image.qcow2\n")
 	return request
 }
 

@@ -48,6 +48,11 @@ vpc_prefixes:
     vpc_id: "a1b2c3d4-0002-4000-8000-000000000001"
     site_id: "a1b2c3d4-0001-4000-8000-000000000001"
     prefix_length: 16
+  - id: "00000000-0000-0000-0000-000000000007"
+    name: "nico-containers-vm-prefix"
+    vpc_id: "00000000-0000-0000-0000-000000000002"
+    site_id: "00000000-0000-0000-0000-000000000001"
+    prefix_length: 24
 
 instance_types:
   - id: "00000000-0000-0000-0000-000000000005"
@@ -57,6 +62,14 @@ instance_types:
     cpu_count: 2
     memory_gib: 2
     disk_gib: 0
+  - id: "00000000-0000-0000-0000-000000000006"
+    name: "nico-vm-node"
+    site_id: "00000000-0000-0000-0000-000000000001"
+    backend: "vm"
+    gpu_count: 0
+    cpu_count: 4
+    memory_gib: 8
+    disk_gib: 60
   - id: "a1b2c3d4-0005-4000-8000-000000000001"
     name: "cpu2-mem2gb-disk30gb"
     site_id: "a1b2c3d4-0001-4000-8000-000000000001"

@@ -110,7 +110,13 @@ func (s *Server) handleCreateInstance(w nethttp.ResponseWriter, r *nethttp.Reque
 		s.writeInstanceError(w, r, req.GetName(), err)
 		return
 	}
-	backend, err := s.backendFor(site)
+	instanceType, err := s.store.GetInstanceType(r.Context(), orgIDFromRequest(r), req.GetInstanceTypeId())
+	if err != nil {
+		s.writeInstanceError(w, r, req.GetName(), err)
+		return
+	}
+	effectiveBackend := instanceType.EffectiveBackend(site.Backend)
+	backend, err := s.backendFor(state.SiteRow{Backend: effectiveBackend})
 	if err != nil {
 		s.writeInstanceError(w, r, req.GetName(), err)
 		return
@@ -123,7 +129,7 @@ func (s *Server) handleCreateInstance(w nethttp.ResponseWriter, r *nethttp.Reque
 	// The create, and the response read back from it, outlive the client.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), instanceCreateTimeout)
 	defer cancel()
-	record, err := backend.Create(ctx, site, req)
+	record, err := backend.Create(ctx, site, effectiveBackend, req)
 	if err != nil {
 		s.writeInstanceError(w, r, req.GetName(), err)
 		return

@@ -73,13 +73,14 @@ type VPCPrefix struct {
 }
 
 type InstanceType struct {
-	ID        string `yaml:"id"`
-	Name      string `yaml:"name"`
-	SiteID    string `yaml:"site_id"`
-	GPUCount  int    `yaml:"gpu_count"`
-	CPUCount  int    `yaml:"cpu_count"`
-	MemoryGiB int    `yaml:"memory_gib"`
-	DiskGiB   int    `yaml:"disk_gib"`
+	ID        string      `yaml:"id"`
+	Name      string      `yaml:"name"`
+	SiteID    string      `yaml:"site_id"`
+	Backend   SiteBackend `yaml:"backend"`
+	GPUCount  int         `yaml:"gpu_count"`
+	CPUCount  int         `yaml:"cpu_count"`
+	MemoryGiB int         `yaml:"memory_gib"`
+	DiskGiB   int         `yaml:"disk_gib"`
 }
 
 type SSHKeyGroup struct {
@@ -132,6 +133,15 @@ func (d *Document) NormalizeAndValidate() error {
 			d.Sites[i].Backend = backend
 		default:
 			return fmt.Errorf("site %s has unsupported backend %q", d.Sites[i].ID, backend)
+		}
+	}
+	for i := range d.InstanceTypes {
+		backend := SiteBackend(strings.ToLower(strings.TrimSpace(string(d.InstanceTypes[i].Backend))))
+		switch backend {
+		case "", SiteBackendVM, SiteBackendContainer:
+			d.InstanceTypes[i].Backend = backend
+		default:
+			return fmt.Errorf("instance type %s has unsupported backend %q", d.InstanceTypes[i].ID, backend)
 		}
 	}
 	return nil

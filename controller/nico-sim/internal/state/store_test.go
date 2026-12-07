@@ -7,6 +7,8 @@ import (
 	"context"
 	"path/filepath"
 	"testing"
+
+	"github.com/dsx-ai-factory/nvke/controller/nico-sim/internal/seed"
 )
 
 // Open creates every table and sets both pragmas, so opening a store exercises
@@ -61,4 +63,28 @@ func TestOpenIsIdempotent(t *testing.T) {
 		t.Fatalf("reopen: %v", err)
 	}
 	defer second.Close()
+}
+
+func TestGetContainerSiteConfigIgnoresVMBackedInstanceTypes(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "forge.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	doc, err := seed.Load(filepath.Join("..", "seed", "default-seed.yaml"))
+	if err != nil {
+		t.Fatalf("seed.Load: %v", err)
+	}
+	if err := store.ApplySeed(context.Background(), doc); err != nil {
+		t.Fatalf("ApplySeed: %v", err)
+	}
+
+	config, err := store.GetContainerSiteConfig(context.Background())
+	if err != nil {
+		t.Fatalf("GetContainerSiteConfig: %v", err)
+	}
+	if config.InstanceTypeID != "00000000-0000-0000-0000-000000000005" {
+		t.Fatalf("container instance type = %s, want 00000000-0000-0000-0000-000000000005", config.InstanceTypeID)
+	}
 }

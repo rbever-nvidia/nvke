@@ -17,7 +17,7 @@ import (
 
 // InstanceBackend handles instance operations for one backend.
 type InstanceBackend interface {
-	Create(ctx context.Context, site state.SiteRow, req nicosdk.InstanceCreateRequest) (state.Instance, error)
+	Create(ctx context.Context, site state.SiteRow, backend state.SiteBackend, req nicosdk.InstanceCreateRequest) (state.Instance, error)
 	ConvertToAPI(r *nethttp.Request, instance state.Instance) (nicosdk.Instance, error)
 	Update(ctx context.Context, instance state.Instance, req nicosdk.InstanceUpdateRequest) (state.Instance, error)
 	Delete(ctx context.Context, instance state.Instance, req *nicosdk.InstanceDeleteRequest) error
@@ -35,9 +35,9 @@ func setInstanceBackendLabel(instance *nicosdk.Instance, backend state.SiteBacke
 	instance.SetLabels(labels)
 }
 
-func createInstanceInput(site state.SiteRow, req nicosdk.InstanceCreateRequest) state.CreateInstanceInput {
+func createInstanceInput(site state.SiteRow, backend state.SiteBackend, req nicosdk.InstanceCreateRequest) state.CreateInstanceInput {
 	return state.CreateInstanceInput{
-		Backend:                site.Backend,
+		Backend:                backend,
 		SiteID:                 site.ID,
 		Name:                   req.GetName(),
 		TenantID:               req.GetTenantId(),

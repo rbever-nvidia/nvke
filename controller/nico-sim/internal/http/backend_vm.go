@@ -22,11 +22,11 @@ type vmBackend struct {
 	consoleSSHPort int
 }
 
-func (b vmBackend) Create(ctx context.Context, site state.SiteRow, req nicosdk.InstanceCreateRequest) (state.Instance, error) {
+func (b vmBackend) Create(ctx context.Context, site state.SiteRow, backend state.SiteBackend, req nicosdk.InstanceCreateRequest) (state.Instance, error) {
 	if unsupported := unsupportedVMCreateField(req); unsupported != "" {
 		return state.Instance{}, fmt.Errorf("%w: %s is not supported by the VM backend", apierr.ErrBadRequest, unsupported)
 	}
-	input := createInstanceInput(site, req)
+	input := createInstanceInput(site, backend, req)
 	input.VM = &state.VMState{DesiredState: state.DesiredStatePresent, ObservedState: state.ObservedStateNew}
 	row, _, err := b.store.CreateInstance(ctx, input)
 	if err != nil {

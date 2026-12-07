@@ -94,15 +94,23 @@ type VPCPrefixRow struct {
 
 type InstanceTypeRow struct {
 	bun.BaseModel `bun:"table:instance_types"`
-	ID            string    `bun:"id,pk"`
-	Name          string    `bun:"name,notnull"`
-	SiteID        string    `bun:"site_id,notnull"`
-	GPUCount      int       `bun:"gpu_count,notnull"`
-	CPUCount      int       `bun:"cpu_count,notnull"`
-	MemoryGiB     int       `bun:"memory_gib,notnull"`
-	DiskGiB       int       `bun:"disk_gib,notnull,default:0"`
-	CreatedAt     time.Time `bun:"created_at,notnull"`
-	UpdatedAt     time.Time `bun:"updated_at,notnull"`
+	ID            string      `bun:"id,pk"`
+	Name          string      `bun:"name,notnull"`
+	SiteID        string      `bun:"site_id,notnull"`
+	Backend       SiteBackend `bun:"backend,notnull,default:''"`
+	GPUCount      int         `bun:"gpu_count,notnull"`
+	CPUCount      int         `bun:"cpu_count,notnull"`
+	MemoryGiB     int         `bun:"memory_gib,notnull"`
+	DiskGiB       int         `bun:"disk_gib,notnull,default:0"`
+	CreatedAt     time.Time   `bun:"created_at,notnull"`
+	UpdatedAt     time.Time   `bun:"updated_at,notnull"`
+}
+
+func (r InstanceTypeRow) EffectiveBackend(siteBackend SiteBackend) SiteBackend {
+	if r.Backend != "" {
+		return r.Backend
+	}
+	return siteBackend
 }
 
 type SSHKeyGroupRow struct {
