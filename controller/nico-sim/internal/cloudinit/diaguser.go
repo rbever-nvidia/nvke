@@ -13,12 +13,12 @@ import (
 // If the user-data is not a #cloud-config document, it is returned unchanged.
 // The injected user has passwordless sudo for diagnostic command execution.
 func InjectDiagUser(userData, user, password string) string {
-	if !strings.HasPrefix(strings.TrimSpace(userData), "#cloud-config") {
+	header, body, ok := splitCloudConfigHeader(userData)
+	if !ok {
 		return userData
 	}
 
 	var cfg map[string]interface{}
-	body := strings.TrimPrefix(strings.TrimSpace(userData), "#cloud-config")
 	if err := yaml.Unmarshal([]byte(body), &cfg); err != nil {
 		return userData // unparseable, return unchanged
 	}
@@ -49,5 +49,41 @@ func InjectDiagUser(userData, user, password string) string {
 	if err != nil {
 		return userData
 	}
-	return "#cloud-config\n" + string(out)
+	return header + string(out)
+}
+
+func splitCloudConfigHeader(userData string) (header, body string, ok bool) {
+	trimmed := strings.TrimLeft(userData, "\r\n")
+	pos := 0
+	for pos < len(trimmed) {
+		end := strings.IndexByte(trimmed[pos:], '\n')
+		var line string
+		var next int
+		if end == -1 {
+			line = trimmed[pos:]
+			next = len(trimmed)
+		} else {
+			line = trimmed[pos : pos+end]
+			next = pos + end + 1
+		}
+		lineTrim := strings.TrimSpace(line)
+		if lineTrim == "#cloud-config" {
+			ok = true
+			pos = next
+			continue
+		}
+		if lineTrim == "" || strings.HasPrefix(lineTrim, "#") {
+			pos = next
+			continue
+		}
+		break
+	}
+	if !ok {
+		return "", userData, false
+	}
+	header = trimmed[:pos]
+	if header != "" && !strings.HasSuffix(header, "\n") {
+		header += "\n"
+	}
+	return header, trimmed[pos:], true
 }

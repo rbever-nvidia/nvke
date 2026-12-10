@@ -96,27 +96,59 @@ func PrependBootcmd(userData, bootcmdYAML string) string {
 		return "#cloud-config\n" + bootcmdYAML
 	}
 
-	// If userData starts with #cloud-config, insert bootcmd after it
-	if strings.HasPrefix(userData, "#cloud-config") {
-		// Check if userData already has bootcmd
-		if strings.Contains(userData, "\nbootcmd:") {
+	if header, body, ok := splitCloudConfigHeader(userData); ok {
+		if strings.HasPrefix(body, "bootcmd:") {
+			return header + strings.TrimSuffix(bootcmdYAML, "\n") + strings.TrimPrefix(body, "bootcmd:")
+		}
+		if strings.Contains(body, "\nbootcmd:") {
 			// Replace the existing key with the generated section. The existing
 			// sequence items remain attached to that same bootcmd key.
-			return strings.Replace(
-				userData,
+			return header + strings.Replace(
+				body,
 				"\nbootcmd:",
 				"\n"+strings.TrimSuffix(bootcmdYAML, "\n"),
 				1,
 			)
 		}
-		// Insert bootcmd after the #cloud-config line
-		parts := strings.SplitN(userData, "\n", 2)
-		if len(parts) == 2 {
-			return parts[0] + "\n" + bootcmdYAML + parts[1]
-		}
-		return userData + "\n" + bootcmdYAML
+		return header + bootcmdYAML + body
 	}
 
 	// Not cloud-config format, wrap it
 	return "#cloud-config\n" + bootcmdYAML + userData
+}
+
+func splitCloudConfigHeader(userData string) (header, body string, ok bool) {
+	trimmed := strings.TrimLeft(userData, "\r\n")
+	pos := 0
+	for pos < len(trimmed) {
+		end := strings.IndexByte(trimmed[pos:], '\n')
+		var line string
+		var next int
+		if end == -1 {
+			line = trimmed[pos:]
+			next = len(trimmed)
+		} else {
+			line = trimmed[pos : pos+end]
+			next = pos + end + 1
+		}
+		lineTrim := strings.TrimSpace(line)
+		if lineTrim == "#cloud-config" {
+			ok = true
+			pos = next
+			continue
+		}
+		if lineTrim == "" || strings.HasPrefix(lineTrim, "#") {
+			pos = next
+			continue
+		}
+		break
+	}
+	if !ok {
+		return "", userData, false
+	}
+	header = trimmed[:pos]
+	if header != "" && !strings.HasSuffix(header, "\n") {
+		header += "\n"
+	}
+	return header, trimmed[pos:], true
 }
