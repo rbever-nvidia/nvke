@@ -29,7 +29,10 @@ import (
 	"github.com/dsx-ai-factory/nvke/controller/internal/keys"
 )
 
-const testBootstrapAuthorizationClusterName = "tenant-a"
+const (
+	testNamespace                         = "tenant-a"
+	testBootstrapAuthorizationClusterName = "tenant-a"
+)
 
 func TestUnit_BootstrapAuthorizationControllerReconcileSynchronizesBindings(t *testing.T) {
 	t.Parallel()

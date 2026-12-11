@@ -84,8 +84,6 @@ const (
 	LabelValueKubeconfigModeSPIRE = "spire"
 	LabelValueKubeconfigModeAdmin = "admin"
 
-	LabelValueBootstrapIdentityResolverSpireNicoTPM = "spire-nico-tpm"
-
 	// NVKE Field Managers for server-side apply. This controller's own three
 	// (config.Config.FieldManagerName, FieldManagerRebootMachineName,
 	// FieldManagerMachineHealthIssueName) are per-install configurable, not
@@ -108,7 +106,6 @@ const (
 	TPMSpireAgentPath                = "/spire/agent/tpm/"
 	DSXIMDSSpireAgentPath            = "/spire/agent/dsx_imds/tenant/"
 	JoinTokenAlternateSpireAgentPath = "/join-token-spire-agent/host-id/" //nolint:gosec // This is a SPIFFE path prefix, not a credential.
-	BootstrapSpiffeIDPathPrefix      = "/bootstrap/"
 
 	CAPISpireAgentConfigPath = "/etc/spire-agent/agent.conf"
 	CAPISpireTrustBundlePath = "/etc/spire-agent/initial-trust-bundle.pem"

@@ -97,6 +97,26 @@ func main() {
 	}
 	exitOnError(logger, reconciler.SetupWithManager(mgr), "register nvkeconfig controller")
 
+	nicoCRDInstalled, err := controllers.CRDInstalled(mgr.GetRESTMapper(), nicov1.GroupVersion, "NicoMachine")
+	exitOnError(logger, err, "look up NicoMachine CRD")
+	cseCRDInstalled, err := controllers.CRDInstalled(mgr.GetRESTMapper(), spirev1alpha1.SchemeGroupVersion, "ClusterStaticEntry")
+	exitOnError(logger, err, "look up ClusterStaticEntry CRD")
+	if nicoCRDInstalled && cseCRDInstalled {
+		spireNicoTPMController := &controllers.SpireNicoTPMBootstrapIdentityController{
+			Client:              mgr.GetClient(),
+			Config:              cfg,
+			TrustBundleProvider: trustBundleProvider,
+			Logger:              logger.With("controller", controllers.FieldManagerSpireNicoTPMBootstrapIdentity),
+		}
+		exitOnError(logger, spireNicoTPMController.SetupWithManager(mgr), "register spire-nico-tpm bootstrap identity controller")
+	} else {
+		logger.Info(
+			"SPIRE NICo TPM bootstrap identity controller disabled; required CRDs not installed",
+			"nicoMachineCRDInstalled", nicoCRDInstalled,
+			"clusterStaticEntryCRDInstalled", cseCRDInstalled,
+		)
+	}
+
 	exitOnError(logger, mgr.AddHealthzCheck("healthz", healthz.Ping), "register health check")
 	exitOnError(logger, mgr.AddReadyzCheck("readyz", healthz.Ping), "register readiness check")
 

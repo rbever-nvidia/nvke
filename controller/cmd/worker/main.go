@@ -20,7 +20,6 @@ import (
 	"go.uber.org/automaxprocs/maxprocs"
 	"golang.org/x/sync/errgroup"
 	rbacv1 "k8s.io/api/rbac/v1"
-	kubeadmv1 "sigs.k8s.io/cluster-api/api/bootstrap/kubeadm/v1beta2"
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
 	"sigs.k8s.io/cluster-api/controllers/clustercache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -233,7 +232,6 @@ func main() {
 			SecretCacheNamespace:    cfg.ManagementNamespaceOrDefault(),
 		},
 		spirev1alpha1.AddToScheme,
-		kubeadmv1.AddToScheme,
 		nicov1.AddToScheme,
 		internalv1.AddToScheme,
 	)
@@ -456,31 +454,6 @@ func main() {
 	}
 
 	if cfg.BootstrapControllersEnabled {
-		kubeadmConfigCRDInstalled, err := bootstrap.KubeadmConfigCRDInstalled(k8sControllerManager.GetRESTMapper())
-		if err != nil {
-			logger.Error("Failed to look up the KubeadmConfig CRD", "error", err)
-			os.Exit(1)
-		}
-		if !kubeadmConfigCRDInstalled {
-			logger.Error("Required KubeadmConfig CRD is not installed while bootstrap controllers are enabled; install Cluster API before starting the NVKE controller")
-			os.Exit(1)
-		}
-
-		if cfg.SpiffeEnabled && cfg.NicoControllersEnabled {
-			spireNicoTPMBootstrapIdentityController := bootstrap.NewSpireNicoTPMBootstrapIdentityController(
-				cfg,
-				k8sControllerManager.GetClient(),
-				logger.With("logger", "spire-nico-tpm-bootstrap-identity-controller"),
-				trustDomain,
-			)
-			if err := spireNicoTPMBootstrapIdentityController.SetupWithManager(k8sControllerManager); err != nil {
-				logger.Error("Failed to set up SPIRE NICo TPM bootstrap identity controller", "error", err)
-				os.Exit(1)
-			}
-		} else {
-			logger.Info("SPIRE NICo TPM bootstrap identity controller disabled by configuration")
-		}
-
 		bootstrapAuthorizationController := bootstrap.NewAuthorizationController(
 			k8sControllerManager.GetClient(),
 			clusterCache,

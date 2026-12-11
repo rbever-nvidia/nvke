@@ -17,7 +17,6 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
-	kubeadmv1 "sigs.k8s.io/cluster-api/api/bootstrap/kubeadm/v1beta2"
 	clusterv1 "sigs.k8s.io/cluster-api/api/core/v1beta2"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -219,28 +218,6 @@ func TestResources_ParseManifest(t *testing.T) {
 			assert.Equal(t, params.wantKind, obj.GetKind())
 		})
 	}
-}
-
-func TestResources_IsKubeadmConfigRef(t *testing.T) {
-	validRef := clusterv1.ContractVersionedObjectReference{
-		APIGroup: kubeadmv1.GroupVersion.Group,
-		Kind:     "KubeadmConfig",
-		Name:     "worker-bootstrap",
-	}
-
-	assert.True(t, capi.IsKubeadmConfigRef(validRef))
-
-	wrongKind := validRef
-	wrongKind.Kind = "NicoMachine"
-	assert.False(t, capi.IsKubeadmConfigRef(wrongKind))
-
-	wrongGroup := validRef
-	wrongGroup.APIGroup = "other.example.com"
-	assert.False(t, capi.IsKubeadmConfigRef(wrongGroup))
-
-	missingName := validRef
-	missingName.Name = ""
-	assert.False(t, capi.IsKubeadmConfigRef(missingName))
 }
 
 func TestResources_IsNicoMachineRef(t *testing.T) {

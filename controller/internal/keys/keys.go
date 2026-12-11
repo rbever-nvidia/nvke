@@ -160,12 +160,10 @@ const (
 	// exec-auth or a verbatim admin.conf.
 	KubeconfigMode Key = "kubeconfig-mode"
 
-	// Bootstrap controls on concrete Cluster API bootstrap resources.
-	BootstrapIdentityResolver                 Key = "bootstrap-identity-resolver"
-	BootstrapIdentitySpireWorkloadEntryConfig Key = "bootstrap-identity-spire-workload-entry-config"
-	SyncBootstrapAuthorization                Key = "sync-bootstrap-authorization"
-	ApproveKubeletClientCSR                   Key = "approve-kubelet-client-csr"
-	ApproveKubeletServingCSRs                 Key = "approve-kubelet-serving-csrs"
+	// Bootstrap controls on Cluster API Machines.
+	SyncBootstrapAuthorization Key = "sync-bootstrap-authorization"
+	ApproveKubeletClientCSR    Key = "approve-kubelet-client-csr"
+	ApproveKubeletServingCSRs  Key = "approve-kubelet-serving-csrs"
 
 	// NodeMachineHealthIssue is the health-issue annotation on a Kubernetes
 	// Node.

@@ -112,7 +112,7 @@ func TestEveryKeyIsAValidQualifiedName(t *testing.T) {
 		MachineID, NodeSiteID, NodeSiteName, NodeVPCID, NodeVPCName,
 		Reboot, RebootStarted, RebootAttempt, LastCompletedReboot,
 		RebootStatus, RebootStatusTimestamp, Terminate, TerminateStatus,
-		ManagedBy, KubeconfigMode, BootstrapIdentityResolver, BootstrapIdentitySpireWorkloadEntryConfig,
+		ManagedBy, KubeconfigMode,
 		SyncBootstrapAuthorization, ApproveKubeletClientCSR, ApproveKubeletServingCSRs, NodeMachineHealthIssue,
 		MachineHostID, MachineRebootCompleteTimestamp, MachineReboot,
 		MachineHealthIssue, MachineSpireAgentSpiffeIDPath, MachineBootstrapIdentity, MachineExpectedNodeName,

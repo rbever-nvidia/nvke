@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+// Package bootstrap contains Kubernetes-native bootstrap authorization controllers.
 package bootstrap
 
 import (
@@ -14,24 +15,6 @@ import (
 
 	"github.com/dsx-ai-factory/nvke/controller/internal/constants"
 	"github.com/dsx-ai-factory/nvke/controller/internal/keys"
-)
-
-const (
-	// BootstrapIdentityResolvedCondition reports whether the Machine's expected bootstrap username has been resolved.
-	BootstrapIdentityResolvedCondition = keys.Domain + "/BootstrapIdentityResolved"
-
-	// BootstrapIdentityResolvedReason means the Machine bootstrap identity annotation was published.
-	BootstrapIdentityResolvedReason = "BootstrapIdentityResolved"
-	// BootstrapIdentityFailedReason means an operational failure prevented the bootstrap identity from being resolved or published.
-	BootstrapIdentityFailedReason = "BootstrapIdentityFailed"
-	// BootstrapIdentityInfrastructureInvalidReason means the Machine infrastructure is incompatible with the selected resolver.
-	BootstrapIdentityInfrastructureInvalidReason = "InfrastructureInvalid"
-	// BootstrapIdentityWaitingForInfrastructureReason means the controller is waiting for the Machine infrastructure resource.
-	BootstrapIdentityWaitingForInfrastructureReason = "WaitingForInfrastructure"
-	// BootstrapIdentityWaitingForIdentityDataReason means the controller is waiting for identity data from the infrastructure provider.
-	BootstrapIdentityWaitingForIdentityDataReason = "WaitingForIdentityData"
-	// BootstrapIdentityConfigurationInvalidReason means the selected resolver configuration is invalid.
-	BootstrapIdentityConfigurationInvalidReason = "ConfigurationInvalid"
 )
 
 const (
@@ -51,27 +34,6 @@ const (
 	// BootstrapAuthorizationSyncFailedReason means the tenant bootstrap bindings could not be reconciled.
 	BootstrapAuthorizationSyncFailedReason = "BootstrapAuthorizationSyncFailed"
 )
-
-func SetBootstrapIdentityResolvedCondition(
-	ctx context.Context,
-	k8sClient client.Client,
-	machine *clusterv1.Machine,
-	status metav1.ConditionStatus,
-	reason string,
-	message string,
-	fieldOwner string,
-) error {
-	return setMachineCondition(
-		ctx,
-		k8sClient,
-		machine,
-		BootstrapIdentityResolvedCondition,
-		status,
-		reason,
-		message,
-		fieldOwner,
-	)
-}
 
 func setBootstrapAuthorizationSyncedCondition(
 	ctx context.Context,
