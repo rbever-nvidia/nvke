@@ -25,8 +25,6 @@ const (
 
 	defaultMaxParallelImagePulls = int32(4)
 	defaultPodPidsLimit          = int64(16384)
-	defaultKubeReservedMemory    = "2Gi"
-	defaultSystemReservedMemory  = "16Gi"
 	imageVolumeFeatureGate       = "ImageVolume"
 )
 
@@ -74,8 +72,6 @@ type kubeletConfiguration struct {
 	TLSCipherSuites          []string              `json:"tlsCipherSuites,omitempty"`
 	PodPidsLimit             *int64                `json:"podPidsLimit,omitempty"`
 	SeccompDefault           *bool                 `json:"seccompDefault,omitempty"`
-	KubeReserved             map[string]string     `json:"kubeReserved,omitempty"`
-	SystemReserved           map[string]string     `json:"systemReserved,omitempty"`
 	FeatureGates             map[string]bool       `json:"featureGates,omitempty"`
 }
 
@@ -131,15 +127,7 @@ func RenderKubeletConfiguration(in KubeletConfigInput) ([]byte, error) {
 		},
 		PodPidsLimit:   ptr.To(defaultPodPidsLimit),
 		SeccompDefault: ptr.To(true),
-		KubeReserved: map[string]string{
-			"cpu":               "1000m",
-			"memory":            defaultKubeReservedMemory,
-			"ephemeral-storage": "1Gi",
-		},
-		SystemReserved: map[string]string{
-			"memory": defaultSystemReservedMemory,
-		},
-		FeatureGates: kubeletFeatureGates(in.KubernetesVersion),
+		FeatureGates:   kubeletFeatureGates(in.KubernetesVersion),
 	}
 
 	return yaml.Marshal(cfg)
