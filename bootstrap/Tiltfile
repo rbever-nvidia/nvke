@@ -1,0 +1,107 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+def _tilt_object_ref(obj):
+    kind = obj["kind"].lower()
+    name = obj["metadata"]["name"]
+    ns = obj["metadata"].get("namespace", "")
+    if ns:
+        return "%s:%s:%s" % (name, kind, ns)
+    return "%s:%s" % (name, kind)
+
+def register(ctx):
+    labels = ["2-nvke-bootstrap"]
+    repo_root = os.path.abspath(os.path.join(ctx.provider_dir, ".."))
+
+    docker_build(
+        "docker.io/library/nvke-bootstrap-manager",
+        repo_root,
+        dockerfile=os.path.join(ctx.provider_dir, "Dockerfile"),
+        only=["bootstrap", "LICENSE", "NOTICE"],
+        ignore=["bootstrap/bin", "bootstrap/.local"],
+    )
+
+    objs = decode_yaml_stream(kustomize(os.path.join(ctx.provider_dir, "config/default")))
+    for obj in objs:
+        if obj["kind"] != "Deployment" or obj["metadata"]["name"] != "nvke-bootstrap-controller-manager":
+            continue
+        pod_spec = obj["spec"]["template"]["spec"]
+        container = pod_spec["containers"][0]
+        container["args"] = [
+            "--leader-elect",
+            "--spire-server-address=%s:30440" % ctx.site_controller_vip,
+            "--spire-trust-domain=%s" % ctx.spire_trust_domain,
+            "--spire-class-name=spire-mgmt-spire",
+            "--spiffe-endpoint-socket=unix:///spiffe-workload-api/spire-agent.sock",
+            "--cluster-dns=10.96.0.10",
+        ]
+        mounts = container.get("volumeMounts", [])
+        mounts.append({
+            "name": "spiffe-workload-api",
+            "mountPath": "/spiffe-workload-api",
+            "readOnly": True,
+        })
+        container["volumeMounts"] = mounts
+
+        volumes = pod_spec.get("volumes", [])
+        volumes.append({
+            "name": "spiffe-workload-api",
+            "csi": {
+                "driver": "csi.spiffe.io",
+                "readOnly": True,
+            },
+        })
+        pod_spec["volumes"] = volumes
+
+    spire_id = {
+        "apiVersion": "spire.spiffe.io/v1alpha1",
+        "kind": "ClusterSPIFFEID",
+        "metadata": {
+            "name": "nvke-bootstrap-service",
+        },
+        "spec": {
+            "className": "spire-mgmt-spire",
+            "spiffeIDTemplate": "spiffe://{{.TrustDomain}}/nvke-service/{{.PodSpec.ServiceAccountName}}",
+            "namespaceSelector": {
+                "matchExpressions": [
+                    {
+                        "key": "kubernetes.io/metadata.name",
+                        "operator": "In",
+                        "values": ["nvke-bootstrap-system"],
+                    },
+                ],
+            },
+        },
+    }
+
+    k8s_yaml(encode_yaml_stream(objs))
+    k8s_yaml(encode_yaml(spire_id))
+
+    config_objects = [_tilt_object_ref(obj) for obj in objs if obj["kind"] != "Deployment"]
+    k8s_resource(
+        new_name="nvke-bootstrap-config",
+        objects=config_objects,
+        resource_deps=["check-management-cluster"],
+        labels=labels,
+    )
+    k8s_resource(
+        new_name="nvke-bootstrap-spire-id",
+        objects=["nvke-bootstrap-service:clusterspiffeid"],
+        resource_deps=["spire-server", "nvke-bootstrap-config"],
+        labels=labels,
+    )
+    bootstrap_deps = ["nvke-bootstrap-config", "nvke-bootstrap-spire-id"]
+    if "nico" in ctx.provider_names:
+        bootstrap_deps.append("capnico-provider")
+
+    k8s_resource(
+        "nvke-bootstrap-controller-manager",
+        new_name="nvke-bootstrap",
+        resource_deps=bootstrap_deps,
+        labels=labels,
+    )
+
+    return struct(
+        controller_resource_deps=[],
+        controller_env_overrides={},
+    )

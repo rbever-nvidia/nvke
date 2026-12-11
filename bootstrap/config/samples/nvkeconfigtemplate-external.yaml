@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Sample NVKEConfigTemplate for smoke-testing CABPNVKE's direct kubelet join
+# with an operator-supplied bootstrap kubeconfig (External identity mode).
+#
+# Before referencing this template from a MachineDeployment, create a Secret
+# named "worker-external-bootstrap-kubeconfig" in the same namespace with key
+# "kubeconfig" containing a bootstrap kubeconfig for the target workload cluster.
+apiVersion: bootstrap.cluster.x-k8s.io/v1alpha1
+kind: NVKEConfigTemplate
+metadata:
+  name: nvke-worker-external
+spec:
+  template:
+    spec:
+      bootstrapIdentity:
+        type: External
+        external:
+          bootstrapKubeconfigPath: /etc/nvke/bootstrap/external.kubeconfig
+      files:
+        - path: /etc/nvke/bootstrap/external.kubeconfig
+          owner: root:root
+          permissions: "0600"
+          contentFrom:
+            secret:
+              name: worker-external-bootstrap-kubeconfig
+              key: kubeconfig
+        - path: /etc/kubernetes/kubelet.conf.d/50-reservations.conf
+          owner: root:root
+          permissions: "0644"
+          content: |
+            apiVersion: kubelet.config.k8s.io/v1beta1
+            kind: KubeletConfiguration
+            kubeReserved:
+              memory: 2Gi
+            systemReserved:
+              memory: 1Gi
+      preBootstrapCommands:
+        - 'logger "CABPNVKE bootstrapping {{ nvke.machine_name }} for {{ nvke.cluster_name }}"'
+      timeouts:
+        tlsBootstrapSeconds: 300

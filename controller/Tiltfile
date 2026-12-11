@@ -74,6 +74,7 @@ _builtin_provider_dirs = {
     "dsx-identity-exchange": os.path.join(config.main_dir, "hack/dsx-identity-exchange-mock"),
     "dsx-imds-attestation": os.path.join(config.main_dir, "hack/dsx-imds-attestation"),
     "management-engine": os.path.join(config.main_dir, "../management-engine"),
+    "nvke-bootstrap": os.path.join(config.main_dir, "../bootstrap"),
 }
 
 _tilt_config = read_json("tilt_config.json", default={})
@@ -111,6 +112,9 @@ if "nico-vm" in _provider_names and "capi_core" not in _provider_names:
 
 if "launchlayer" in _provider_names and "capi_core" not in _provider_names:
     fail("Provider 'launchlayer' requires 'capi_core' in the provider list.")
+
+if "nvke-bootstrap" in _provider_names and "capi_core" not in _provider_names:
+    fail("Provider 'nvke-bootstrap' requires 'capi_core' in the provider list.")
 
 # nico-vm points nico-credentials at the local nico-vms backend and its
 # credentials resource depends on the 'nico-vms' Tilt resource by name.

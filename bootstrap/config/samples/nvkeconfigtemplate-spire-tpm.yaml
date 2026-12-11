@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Sample NVKEConfigTemplate using SPIRE with TPM node attestation.
+apiVersion: bootstrap.cluster.x-k8s.io/v1alpha1
+kind: NVKEConfigTemplate
+metadata:
+  name: nvke-worker-spire-tpm
+spec:
+  template:
+    spec:
+      bootstrapIdentity:
+        type: SPIRE
+        spire:
+          serverAddress: spire.example.org:8081
+          trustDomain: example.org
+          nodeAttestor:
+            type: TPM
+      files:
+        - path: /etc/kubernetes/kubelet.conf.d/50-reservations.conf
+          owner: root:root
+          permissions: "0644"
+          content: |
+            apiVersion: kubelet.config.k8s.io/v1beta1
+            kind: KubeletConfiguration
+            kubeReserved:
+              memory: 2Gi
+            systemReserved:
+              memory: 1Gi
+      preBootstrapCommands:
+        - 'logger "Bootstrapping {{ nvke.machine_name }} for {{ nvke.cluster_name }}"'
+      timeouts:
+        tlsBootstrapSeconds: 300

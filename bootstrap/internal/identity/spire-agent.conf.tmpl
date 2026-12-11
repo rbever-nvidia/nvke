@@ -1,0 +1,40 @@
+agent {
+    data_dir = "/var/lib/spire-agent"
+    log_level = "INFO"
+
+    server_address = {{ printf "%q" .ServerHost }}
+    server_port = {{ printf "%q" .ServerPort }}
+
+    trust_domain = {{ printf "%q" .TrustDomain }}
+    trust_bundle_path = {{ printf "%q" .TrustBundlePath }}
+{{- if .JoinToken }}
+
+    join_token = {{ printf "%q" .JoinToken }}
+{{- end }}
+}
+
+plugins {
+    KeyManager "disk" {
+        plugin_data {
+            directory = "/var/lib/spire-agent"
+        }
+    }
+
+{{- if eq .NodeAttestorType "JoinToken" }}
+    NodeAttestor "join_token" {
+        plugin_data {}
+    }
+{{- else if eq .NodeAttestorType "TPM" }}
+    NodeAttestor "tpm" {
+        plugin_cmd = {{ printf "%q" .PluginCmd }}
+        plugin_checksum = "${TPM_PLUGIN_CHECKSUM}"
+        plugin_data {}
+    }
+{{- end }}
+
+    WorkloadAttestor "unix" {
+        plugin_data {
+            discover_workload_path = true
+        }
+    }
+}
